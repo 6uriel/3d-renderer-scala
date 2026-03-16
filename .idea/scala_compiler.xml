@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<project version="4">
-  <component name="ScalaCompilerConfiguration">
-    <option name="separateProdTestSources" value="true" />
-    <profile name="sbt 1" modules="scala-3d-renderer,scala-3d-renderer.main,scala-3d-renderer.test" />
-  </component>
-</project>

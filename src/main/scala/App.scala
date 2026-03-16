@@ -4,12 +4,12 @@ import scalafx.scene.layout.Pane
 import scalafx.scene.shape.Rectangle
 import scalafx.scene.paint.Color._
 
-object Main extends JFXApp3:
+object App extends JFXApp3:
 
   def start() =
 
     stage = new JFXApp3.PrimaryStage:
-      title = "UniqueProjectName"
+      title = "3D Renderer"
       width = 600
       height = 450
 
@@ -29,5 +29,4 @@ object Main extends JFXApp3:
 
   end start
 
-end Main
-
+end App
