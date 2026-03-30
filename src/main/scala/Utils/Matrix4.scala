@@ -31,10 +31,20 @@ object Matrix4 {
 
   inline def translation(x: Float, y: Float, z: Float): Matrix4 =
     Matrix4(
-      1, 0, 0, x,
-      0, 1, 0, y,
-      0, 0, 1, z,
-      0, 0, 0, 1
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      0, 0, 1, 0,
+      x, y, z, 1
+    )
+  def perspective(fovYRadians: Float, aspect: Float, near: Float, far: Float): Matrix4 =
+    val f = (1.0 / Math.tan(fovYRadians.toDouble / 2.0)).toFloat
+    val rangeInv = 1.0f / (near - far)
+
+    Matrix4(
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * rangeInv, -1f,
+      0, 0, (2.0f * far * near) * rangeInv, 0
     )
 
   def lookAt(eye: Vector3, target: Vector3, up: Vector3): Matrix4 =
@@ -42,45 +52,51 @@ object Matrix4 {
     val r = f.cross(up).normalize
     val u = r.cross(f)
 
-    val res = Array.fill(16)(0.0f)
-
-    res(0) = r.x; res(4) = r.y; res(8) = r.z
-    res(1) = u.x; res(5) = u.y; res(9) = u.z
-    res(2) = -f.x; res(6) = -f.y; res(10) = -f.z
-
-    res(12) = -r.dot(eye)
-    res(13) = -u.dot(eye)
-    res(14) = f.dot(eye)
-    res(15) = 1.0f
-    res
+    Matrix4(
+      r.x, r.y, r.z, -r.dot(eye),
+      u.x, u.y, u.z, -u.dot(eye),
+      -f.x, -f.y, -f.z, f.dot(eye),
+      0, 0, 0, 1
+    )
 }
 
 extension (m: Matrix4) {
-  inline def apply(r: Int, c: Int): Float = m(r * 4 + c)
+  inline def apply(r: Int, c: Int): Float = m(c * 4 + r)
   
-  inline def update(r: Int, c: Int, value: Float): Unit = m(r * 4 + c) = value
+  inline def update(r: Int, c: Int, value: Float): Unit = m(c * 4 + r) = value
 
   @targetName("dotMat") // this is needed since both Mat4 and Vec3 are Array[Float] at compile-time and has the same JVM signature.
-  inline def *(other: Matrix4): Matrix4 =
+  def *(other: Matrix4): Matrix4 =
     val res = new Array[Float](16)
-    var r = 0
-    while r < 4 do
-      var c = 0
-      while c < 4 do
+    var c = 0
+    while c < 4 do
+      var r = 0
+      while r < 4 do
         var sum = 0.0f
         var k = 0
         while k < 4 do
           sum += m(r, k) * other(k, c)
           k += 1
-        res(r * 4 + c) = sum
-        c += 1
-      r += 1
+        res(c * 4 + r) = sum
+        r += 1
+      c += 1
     res
   
   @targetName("dotVec")
-  inline def *(other: Vector3): Vector3 =
+  def *(other: Vector3): Vector3 =
     val x = m(0) * other.x + m(4) * other.y + m(8)  * other.z + m(12)
     val y = m(1) * other.x + m(5) * other.y + m(9)  * other.z + m(13)
     val z = m(2) * other.x + m(6) * other.y + m(10) * other.z + m(14)
     Vector3(x, y, z)
+
+  def project(v: Vector3): Vector3 =
+    val x = m(0, 0) * v.x + m(0, 1) * v.y + m(0, 2) * v.z + m(0, 3)
+    val y = m(1, 0) * v.x + m(1, 1) * v.y + m(1, 2) * v.z + m(1, 3)
+    val z = m(2, 0) * v.x + m(2, 1) * v.y + m(2, 2) * v.z + m(2, 3)
+    val w = m(3, 0) * v.x + m(3, 1) * v.y + m(3, 2) * v.z + m(3, 3)
+
+    if w != 1.0f && w != 0.0f then
+      Vector3(x / w, y / w, z / w)
+    else 
+      Vector3(x, y, z)
 }

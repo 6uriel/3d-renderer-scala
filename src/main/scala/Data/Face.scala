@@ -7,7 +7,7 @@ object Face {
 }
 
 extension (f: Face) {
-  inline def v1(using indices: IArray[Face]): Int = indices(f * 3 + 0)
-  inline def v2(using indices: IArray[Face]): Int = indices(f * 3 + 1)
-  inline def v3(using indices: IArray[Face]): Int = indices(f * 3 + 2)
+  inline def v1(using indices: IArray[Face]): Int = indices(f + 0)
+  inline def v2(using indices: IArray[Face]): Int = indices(f + 1)
+  inline def v3(using indices: IArray[Face]): Int = indices(f + 2)
 }

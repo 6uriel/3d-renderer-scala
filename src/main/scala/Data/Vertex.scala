@@ -10,10 +10,10 @@ case class VLayout(attributes: List[VAttribute]) {
   }
 }
 
-case class VBuffer(layout: VLayout, data: IArray[Vertex]) {
+case class VBuffer(layout: VLayout, data: IArray[Float]) {
   val size = data.length / layout.stride
 }
-case class IBuffer(indices: IArray[Face])
+case class IBuffer(indices: IArray[Int])
 
 opaque type Vertex = Int
 
@@ -22,7 +22,7 @@ object Vertex {
 }
 
 extension (v: Vertex) {
-  inline def _x(using data: IArray[Vertex])(posOffset: Int): Float = data(v + posOffset + 0)
-  inline def _y(using data: IArray[Vertex])(posOffset: Int): Float = data(v + posOffset + 1)
-  inline def _z(using data: IArray[Vertex])(posOffset: Int): Float = data(v + posOffset + 2)
+  inline def _x(using data: IArray[Float])(posOffset: Int): Float = data(v + posOffset + 0)
+  inline def _y(using data: IArray[Float])(posOffset: Int): Float = data(v + posOffset + 1)
+  inline def _z(using data: IArray[Float])(posOffset: Int): Float = data(v + posOffset + 2)
 }
