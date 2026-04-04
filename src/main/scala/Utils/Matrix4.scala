@@ -12,12 +12,6 @@ object Matrix4 {
     m20: Float, m21: Float, m22: Float, m23: Float,
     m30: Float, m31: Float, m32: Float, m33: Float
   ): Matrix4 = 
-    // Array(
-    //   m00, m01, m02, m03,
-    //   m10, m11, m12, m13,
-    //   m20, m21, m22, m23,
-    //   m30, m31, m32, m33
-    // )
     val arr = new Array[Float](16)
     arr(0) = m00; arr(4) = m01; arr(8) = m02; arr(12) = m03
     arr(1) = m10; arr(5) = m11; arr(9) = m12; arr(13) = m13
@@ -46,7 +40,7 @@ object Matrix4 {
     val f = (1.0 / Math.tan(fovYRadians.toDouble / 2.0)).toFloat
     val rangeInv = 1.0f / (near - far)
 
-    // this is faster than creating an new Matrix4 with 16 params
+    // this is faster than creating a new Matrix4 with 16 params apparently
     val res = new Array[Float](16)
     res(0) = f / aspect
     res(5) = f

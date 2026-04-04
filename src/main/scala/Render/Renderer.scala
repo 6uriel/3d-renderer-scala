@@ -7,7 +7,7 @@ import scalafx.scene.paint.Color
 
 
 class Renderer {
-  val camera: Camera = Camera(Vector3(0, 0, 10))
+  val camera: Camera = Camera(Vector3(3, 3, 10))
   val worldUp = Vector3(0, 1, 0)
   val lookAtVert = Vector3(0, 0, 0)
 
@@ -27,8 +27,8 @@ class Renderer {
     val width = 1920f
     val height = 1080f
 
-    val screenPointsX = new Array[Double](verticesAmount)
-    val screenPointsY = new Array[Double](verticesAmount)
+    val spX = new Array[Double](verticesAmount)
+    val spY = new Array[Double](verticesAmount)
 
     val viewMatrix = Matrix4.lookAt(camera.pos, lookAtVert, worldUp)
     val projMatrix = Matrix4.perspective(Math.toRadians(45).toFloat, width/height, 0.1f, 100f)
@@ -49,8 +49,8 @@ class Renderer {
 
       val pos = mvpMatrix.project(Vector3(vx, vy, vz))
 
-      screenPointsX(i) = ((pos.x + 1.0) * width / 2.0)
-      screenPointsY(i) = ((1.0 - pos.y) * height / 2.0)
+      spX(i) = ((pos.x + 1.0) * width / 2.0)
+      spY(i) = ((1.0 - pos.y) * height / 2.0)
 
       i += 1
     }
@@ -64,14 +64,18 @@ class Renderer {
       val i2 = face.v2
       val i3 = face.v3
 
-      xBuf(0) = screenPointsX(i1)
-      yBuf(0) = screenPointsY(i1)
-      xBuf(1) = screenPointsX(i2)
-      yBuf(1) = screenPointsY(i2)
-      xBuf(2) = screenPointsX(i3)
-      yBuf(2) = screenPointsY(i3)
+      // backface culling
+      val area = (spX(i2) - spX(i1)) * (spY(i3) - spY(i1)) - (spY(i2) - spY(i1)) * (spX(i3) - spX(i1))
 
-      gc.strokePolygon(xBuf, yBuf, 3) // needs actual draw logic, will be changed TODO
+      if area < 0 then
+        xBuf(0) = spX(i1)
+        yBuf(0) = spY(i1)
+        xBuf(1) = spX(i2)
+        yBuf(1) = spY(i2)
+        xBuf(2) = spX(i3)
+        yBuf(2) = spY(i3)
+
+        gc.strokePolygon(xBuf, yBuf, 3) // needs actual draw logic, will be changed TODO
       
       f += 3
     }
