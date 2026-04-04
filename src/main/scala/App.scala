@@ -15,6 +15,8 @@ object App extends JFXApp3:
       title = "3D Renderer"
       scene = new Scene(1920, 1080) {
         content = canvas
+        canvas.width bind width
+        canvas.height bind height
         fill = Color.White
       }
     }
@@ -38,9 +40,12 @@ object App extends JFXApp3:
     val mesh = Mesh(vBuffer, iBuffer)
 
     val timer = AnimationTimer{_ =>
+      val w = canvas.width.value
+      val h = canvas.height.value
+
       gc.fill = Color.White
       gc.fillRect(0, 0, canvas.width.value, canvas.height.value)
-      renderer.render(mesh, gc)
+      renderer.render(mesh, gc, w, h)
     }
     timer.start()
 end App

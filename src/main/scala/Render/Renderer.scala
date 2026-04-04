@@ -7,37 +7,32 @@ import scalafx.scene.paint.Color
 
 
 class Renderer {
-  val camera: Camera = Camera(Vector3(3, 3, 10))
+  val camera: Camera = Camera(Vector3(10, 0, 0))
   val worldUp = Vector3(0, 1, 0)
   val lookAtVert = Vector3(0, 0, 0)
 
   private val xBuf = new Array[Double](3)
   private val yBuf = new Array[Double](3)
 
-  def render(mesh: Mesh, gc: GraphicsContext) = {
-    // camera.pos.x += 0.05f
-    // if camera.pos.x > 40 then camera.pos.x = -40
-
+  def render(mesh: Mesh, gc: GraphicsContext, width: Double, height: Double) = {
     val data: IArray[Float] = mesh.vertices.data
     val indices: IArray[Int] = mesh.indices.indices
     val stride: Int = mesh.vertices.layout.stride
     val verticesAmount: Int = mesh.vertices.size
     val posOffset: Int = mesh.vertices.layout.offsetOf("position")
 
-    val width = 1920f
-    val height = 1080f
-
     val spX = new Array[Double](verticesAmount)
     val spY = new Array[Double](verticesAmount)
 
     val viewMatrix = Matrix4.lookAt(camera.pos, lookAtVert, worldUp)
-    val projMatrix = Matrix4.perspective(Math.toRadians(45).toFloat, width/height, 0.1f, 100f)
+    val projMatrix = Matrix4.perspective(Math.toRadians(45).toFloat, (width/height).toFloat, 0.1f, 100f)
     val modelMatrix = Matrix4.identity
 
     val mvpMatrix = projMatrix * viewMatrix * modelMatrix
 
     gc.fill = Color.Black
 
+    // projection
     var i = 0
     while (i < verticesAmount) {
       val vertex: Vertex = Vertex(stride * i)
@@ -55,6 +50,7 @@ class Renderer {
       i += 1
     }
     
+    // draw
     var f = 0
     while (f <= indices.length - 3) {
       val face: Face = Face(f)
