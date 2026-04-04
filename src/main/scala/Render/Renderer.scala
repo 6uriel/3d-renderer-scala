@@ -15,8 +15,8 @@ class Renderer {
   private val yBuf = new Array[Double](3)
 
   def render(mesh: Mesh, gc: GraphicsContext) = {
-    camera.pos.x += 1
-    if camera.pos.x > 40 then camera.pos.x = -40
+    // camera.pos.x += 0.05f
+    // if camera.pos.x > 40 then camera.pos.x = -40
 
     val data: IArray[Float] = mesh.vertices.data
     val indices: IArray[Int] = mesh.indices.indices
@@ -77,6 +77,3 @@ class Renderer {
     }
   }
 }
-
-
-

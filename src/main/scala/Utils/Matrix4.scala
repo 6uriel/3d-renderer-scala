@@ -12,12 +12,18 @@ object Matrix4 {
     m20: Float, m21: Float, m22: Float, m23: Float,
     m30: Float, m31: Float, m32: Float, m33: Float
   ): Matrix4 = 
-    Array(
-      m00, m01, m02, m03,
-      m10, m11, m12, m13,
-      m20, m21, m22, m23,
-      m30, m31, m32, m33
-    )
+    // Array(
+    //   m00, m01, m02, m03,
+    //   m10, m11, m12, m13,
+    //   m20, m21, m22, m23,
+    //   m30, m31, m32, m33
+    // )
+    val arr = new Array[Float](16)
+    arr(0) = m00; arr(4) = m01; arr(8) = m02; arr(12) = m03
+    arr(1) = m10; arr(5) = m11; arr(9) = m12; arr(13) = m13
+    arr(2) = m20; arr(6) = m21; arr(10) = m22; arr(14) = m23
+    arr(3) = m30; arr(7) = m31; arr(11) = m32; arr(15) = m33
+    arr
 
   inline def set(m: Matrix4, a: Int, b: Int, x: Float) =
     m(a * 4 + b) = x
@@ -40,24 +46,27 @@ object Matrix4 {
     val f = (1.0 / Math.tan(fovYRadians.toDouble / 2.0)).toFloat
     val rangeInv = 1.0f / (near - far)
 
-    Matrix4(
-      f / aspect, 0, 0, 0,
-      0, f, 0, 0,
-      0, 0, (far + near) * rangeInv, -1f,
-      0, 0, (2.0f * far * near) * rangeInv, 0
-    )
+    // this is faster than creating an new Matrix4 with 16 params
+    val res = new Array[Float](16)
+    res(0) = f / aspect
+    res(5) = f
+    res(10) = (far + near) * rangeInv
+    res(11) = -1f
+    res(14) = (2.0f * far * near) * rangeInv
+    res
 
   def lookAt(eye: Vector3, target: Vector3, up: Vector3): Matrix4 =
     val f = (target - eye).normalize
     val r = f.cross(up).normalize
     val u = r.cross(f)
 
-    Matrix4(
-      r.x, r.y, r.z, -r.dot(eye),
-      u.x, u.y, u.z, -u.dot(eye),
-      -f.x, -f.y, -f.z, f.dot(eye),
-      0, 0, 0, 1
-    )
+    // same thing
+    val res = new Array[Float](16)
+    res(0) = r.x;  res(4) = r.y;  res(8) = r.z;  res(12) = -r.dot(eye)
+    res(1) = u.x;  res(5) = u.y;  res(9) = u.z;  res(13) = -u.dot(eye)
+    res(2) = -f.x; res(6) = -f.y; res(10) = -f.z; res(14) = f.dot(eye)
+    res(15) = 1.0f
+    res
 }
 
 extension (m: Matrix4) {

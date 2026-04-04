@@ -8,7 +8,7 @@ import Data._
 object App extends JFXApp3:
 
   override def start(): Unit =
-    val canvas = new Canvas(800, 600)
+    val canvas = new Canvas(1920, 1080)
     val gc = canvas.graphicsContext2D
     
     stage = new JFXApp3.PrimaryStage {
