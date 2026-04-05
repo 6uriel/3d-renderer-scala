@@ -36,9 +36,9 @@ object Renderer {
     val spY = new Array[Double](vAmount)
 
     // mega matrix
+    val modelMatrix = Matrix4.rotation(Math.PI / 2 * inc, 0, 1, 0)
     val viewMatrix = Matrix4.lookAt(camera.pos, lookAtVert, worldUp)
     val projMatrix = Matrix4.perspective(Math.toRadians(45).toFloat, width/height, 0.1f, 100f)
-    val modelMatrix = Matrix4.rotation(Math.PI / 2 * inc, 0, 1, 0)
 
     val mvpMatrix = projMatrix * viewMatrix * modelMatrix
 

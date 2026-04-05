@@ -45,7 +45,7 @@ object App extends JFXApp3:
 
         Renderer.render(mesh, draw, w, h)
 
-        val text = "Vertices: " + mesh.vBuffer.data.size + "\nFaces: " + mesh.fBuffer.data.size
+        val text = "Vertices: " + mesh.vBuffer.size + "\nFaces: " + mesh.fBuffer.size
         gc.fill = Color.Black
         val textWidth = Text(text).layoutBounds.value.getWidth
         gc.fillText(text, w - textWidth - 26, 32)
