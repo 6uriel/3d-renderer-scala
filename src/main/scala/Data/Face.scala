@@ -1,5 +1,8 @@
 package Data
 
+case class FBuffer(layout: Layout, data: IArray[Int]) {
+  val size = data.length / layout.stride
+}
 opaque type Face = Int
 
 object Face {

@@ -7,42 +7,52 @@ import scalafx.scene.paint.Color
 
 
 class Renderer {
-  val camera: Camera = Camera(Vector3(10, 0, 0))
+  val camera: Camera = Camera(Vector3(0, 0, -10))
   val worldUp = Vector3(0, 1, 0)
   val lookAtVert = Vector3(0, 0, 0)
 
   private val xBuf = new Array[Double](3)
   private val yBuf = new Array[Double](3)
 
-  def render(mesh: Mesh, gc: GraphicsContext, width: Double, height: Double) = {
-    val data: IArray[Float] = mesh.vertices.data
-    val indices: IArray[Int] = mesh.indices.indices
-    val stride: Int = mesh.vertices.layout.stride
-    val verticesAmount: Int = mesh.vertices.size
-    val posOffset: Int = mesh.vertices.layout.offsetOf("position")
+  var testX = 0f
 
-    val spX = new Array[Double](verticesAmount)
-    val spY = new Array[Double](verticesAmount)
+  def render(mesh: Mesh, draw: (Array[Double], Array[Double]) => Unit, width: Float, height: Float) = {
 
+    testX += 0.025f
+    if testX > 4 then testX = -4
+
+    val vData: IArray[Float] = mesh.vBuffer.data
+    val vStride: Int = mesh.vBuffer.layout.stride
+    val vAmount: Int = mesh.vBuffer.size
+
+    val fData: IArray[Int] = mesh.fBuffer.data
+    val fStride: Int = mesh.fBuffer.layout.stride
+    val fAmount: Int = mesh.fBuffer.size
+
+    val posOffset: Int = mesh.vBuffer.layout.offsetOf("position")
+
+    val spX = new Array[Double](vAmount)
+    val spY = new Array[Double](vAmount)
+
+    // mega matrix
     val viewMatrix = Matrix4.lookAt(camera.pos, lookAtVert, worldUp)
-    val projMatrix = Matrix4.perspective(Math.toRadians(45).toFloat, (width/height).toFloat, 0.1f, 100f)
-    val modelMatrix = Matrix4.identity
+    val projMatrix = Matrix4.perspective(Math.toRadians(45).toFloat, width/height, 0.1f, 100f)
+    val modelMatrix = Matrix4.translation(testX, 0, 0)
 
     val mvpMatrix = projMatrix * viewMatrix * modelMatrix
 
-    gc.fill = Color.Black
-
     // projection
+    given IArray[Float] = vData
+
     var i = 0
-    while (i < verticesAmount) {
-      val vertex: Vertex = Vertex(stride * i)
-      given IArray[Float] = data
+    while (i < vAmount) {
+      val vertex: Vertex = Vertex(i * vStride)
 
-      val vx: Float = vertex._x(posOffset)
-      val vy: Float = vertex._y(posOffset)
-      val vz: Float = vertex._z(posOffset)
+      val vx: Float = vertex.vx(posOffset)
+      val vy: Float = vertex.vy(posOffset)
+      val vz: Float = vertex.vz(posOffset)
 
-      val pos = mvpMatrix.project(Vector3(vx, vy, vz))
+      val pos = mvpMatrix.project(vx, vy, vz)
 
       spX(i) = ((pos.x + 1.0) * width / 2.0)
       spY(i) = ((1.0 - pos.y) * height / 2.0)
@@ -51,10 +61,11 @@ class Renderer {
     }
     
     // draw
+    given IArray[Int] = fData
+
     var f = 0
-    while (f <= indices.length - 3) {
-      val face: Face = Face(f)
-      given IArray[Int] = indices
+    while (f < fAmount) {
+      val face: Face = Face(f * fStride)
 
       val i1 = face.v1
       val i2 = face.v2
@@ -71,9 +82,8 @@ class Renderer {
         xBuf(2) = spX(i3)
         yBuf(2) = spY(i3)
 
-        gc.strokePolygon(xBuf, yBuf, 3) // needs actual draw logic, will be changed TODO
-      
-      f += 3
+        draw(xBuf, yBuf)
+      f += 1
     }
   }
 }

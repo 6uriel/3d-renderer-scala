@@ -1,8 +1,8 @@
 package Data
 
-case class VAttribute(name: String, size: Int)
+case class Attribute(name: String, size: Int)
 
-case class VLayout(attributes: List[VAttribute]) {
+case class Layout(attributes: List[Attribute]) {
   val stride: Int = attributes.map(_.size).sum
 
   def offsetOf(name: String): Int = {
@@ -10,10 +10,9 @@ case class VLayout(attributes: List[VAttribute]) {
   }
 }
 
-case class VBuffer(layout: VLayout, data: IArray[Float]) {
+case class VBuffer(layout: Layout, data: IArray[Float]) {
   val size = data.length / layout.stride
 }
-case class IBuffer(indices: IArray[Int])
 
 opaque type Vertex = Int
 
@@ -22,7 +21,7 @@ object Vertex {
 }
 
 extension (v: Vertex) {
-  inline def _x(using data: IArray[Float])(posOffset: Int): Float = data(v + posOffset + 0)
-  inline def _y(using data: IArray[Float])(posOffset: Int): Float = data(v + posOffset + 1)
-  inline def _z(using data: IArray[Float])(posOffset: Int): Float = data(v + posOffset + 2)
+  inline def vx(using data: IArray[Float])(posOffset: Int): Float = data(v + posOffset + 0)
+  inline def vy(using data: IArray[Float])(posOffset: Int): Float = data(v + posOffset + 1)
+  inline def vz(using data: IArray[Float])(posOffset: Int): Float = data(v + posOffset + 2)
 }

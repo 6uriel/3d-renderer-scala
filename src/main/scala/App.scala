@@ -3,6 +3,7 @@ import scalafx.scene.Scene
 import scalafx.scene.canvas.Canvas
 import scalafx.scene.paint.Color
 import scalafx.animation.AnimationTimer
+import scalafx.application.Platform
 import Data._
 
 object App extends JFXApp3:
@@ -10,6 +11,10 @@ object App extends JFXApp3:
   override def start(): Unit =
     val canvas = new Canvas(1920, 1080)
     val gc = canvas.graphicsContext2D
+
+    val framerate = 120
+    val frameInterval = 1_000_000_000L / framerate
+    var lastUpdate = 0L
     
     stage = new JFXApp3.PrimaryStage {
       title = "3D Renderer"
@@ -22,12 +27,27 @@ object App extends JFXApp3:
     }
 
     val renderer = Renderer()
-    val layout = VLayout(List[VAttribute](VAttribute("position", 3)))
-    val data = IArray[Float](
-      -1, -1,  1,   1, -1,  1,   1,  1,  1,  -1,  1,  1, // Front: 0, 1, 2, 3
-      -1, -1, -1,   1, -1, -1,   1,  1, -1,  -1,  1, -1  // Back:  4, 5, 6, 7
+
+    val vLayout = Layout(List[Attribute](
+      Attribute("position", 3), Attribute("Color", 3) // color is just for testing
+    ))
+    val vData = IArray[Float](
+      // Front: 0, 1, 2, 3
+      -1f, -1f,  1f, 255f, 0f, 0f,
+       1f, -1f,  1f, 0f, 255f, 0f,
+       1f,  1f,  1f, 0f, 0f, 255f,
+      -1f,  1f,  1f, 255f, 0f, 0f,
+      // Back:  4, 5, 6, 7
+      -1f, -1f, -1f, 0f, 255f, 0f,
+       1f, -1f, -1f, 0f, 0f, 255f,
+       1f,  1f, -1f, 255f, 0f, 0f,
+      -1f,  1f, -1f, 0f, 255f, 0
     )
-    val vBuffer = VBuffer(layout, data)
+    val vBuffer = VBuffer(vLayout, vData)
+
+    val fLayout = Layout(List[Attribute](
+      Attribute("face", 3)
+    ))
     val faces = IArray[Int](
       0, 1, 2,  0, 2, 3,    // Front
       1, 5, 6,  1, 6, 2,    // Right
@@ -36,16 +56,30 @@ object App extends JFXApp3:
       3, 2, 6,  3, 6, 7,    // Top
       4, 5, 1,  4, 1, 0     // Bottom
     )
-    val iBuffer = IBuffer(faces)
-    val mesh = Mesh(vBuffer, iBuffer)
+    val fBuffer = FBuffer(fLayout, faces)
+    val mesh = Mesh(vBuffer, fBuffer)
 
-    val timer = AnimationTimer{_ =>
-      val w = canvas.width.value
-      val h = canvas.height.value
+    def draw(xBuf: Array[Double], yBuf: Array[Double]): Unit =
+      gc.fill = Color.Black
+      gc.fillPolygon(xBuf, yBuf, 3)
 
-      gc.fill = Color.White
-      gc.fillRect(0, 0, canvas.width.value, canvas.height.value)
-      renderer.render(mesh, gc, w, h)
+    val timer = AnimationTimer{now =>
+      if (now - lastUpdate >= frameInterval) then
+        val w = canvas.width.value.toFloat
+        val h = canvas.height.value.toFloat
+
+        gc.fill = Color.White
+        gc.fillRect(0, 0, w, h)
+
+        renderer.render(mesh, draw, w, h)
+
+        lastUpdate = now
     }
     timer.start()
+
+  // because java
+  override def stopApp(): Unit = {
+    Platform.exit()
+    sys.exit(0)
+  }
 end App
