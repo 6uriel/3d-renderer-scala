@@ -6,8 +6,8 @@ import scalafx.scene.canvas.GraphicsContext
 import scalafx.scene.paint.Color
 
 
-class Renderer {
-  val camera: Camera = Camera(Vector3(0, 2, -10))
+object Renderer {
+  val camera: Camera = Camera(Vector3(0, 0, -5))
   val worldUp = Vector3(0, 1, 0)
   val lookAtVert = Vector3(0, 0, 0)
 
@@ -17,7 +17,7 @@ class Renderer {
   var inc = 0f
 
   def render(mesh: Mesh, draw: (Array[Double], Array[Double]) => Unit, width: Float, height: Float) = {
-    inc += 0.01f
+    inc += 0.005f
     if inc > 4 then inc = 0f
 
     val vBuffer = mesh.vBuffer
