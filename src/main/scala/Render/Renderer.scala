@@ -18,7 +18,7 @@ class Renderer {
 
   def render(mesh: Mesh, draw: (Array[Double], Array[Double]) => Unit, width: Float, height: Float) = {
     inc += 0.01f
-    if inc > 2 then inc = 0f
+    if inc > 4 then inc = 0f
 
     val vBuffer = mesh.vBuffer
     val vData: IArray[Float] = vBuffer.data
