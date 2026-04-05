@@ -2,6 +2,7 @@ package Matrix4
 
 import Vector3._
 import scala.annotation.targetName
+import scala.math.*
 
 opaque type Matrix4 = Array[Float]
 
@@ -19,29 +20,33 @@ object Matrix4 {
     arr(3) = m30; arr(7) = m31; arr(11) = m32; arr(15) = m33
     arr
 
-  inline def set(m: Matrix4, a: Int, b: Int, x: Float) =
-    m(a * 4 + b) = x
-
-  inline def identity: Matrix4 = Matrix4(
-    1, 0, 0, 0,
-    0, 1, 0, 0,
-    0, 0, 1, 0,
-    0, 0, 0, 1
-  )
-
-  inline def translation(x: Float, y: Float, z: Float): Matrix4 =
+  inline def identity: Matrix4 = 
+    val res = new Array[Float](16)
+    res(0) = 1
+    res(5) = 1
+    res(10) = 1
+    res(15) = 1
+    res
     // Matrix4(
     //   1, 0, 0, 0,
     //   0, 1, 0, 0,
     //   0, 0, 1, 0,
-    //   x, y, z, 1
+    //   0, 0, 0, 1
     // )
-    Matrix4(
-      1, 0, 0, x,
-      0, 1, 0, y,
-      0, 0, 1, z,
-      0, 0, 0, 1
-    )
+
+  inline def translation(x: Float, y: Float, z: Float): Matrix4 =
+    val res = identity
+    res(3) = x
+    res(7) = y
+    res(11) = z
+    res
+    // Matrix4(
+    //   1, 0, 0, x,
+    //   0, 1, 0, y,
+    //   0, 0, 1, z,
+    //   0, 0, 0, 1
+    // )
+
   def perspective(fovYRadians: Float, aspect: Float, near: Float, far: Float): Matrix4 =
     val f = (1.0 / Math.tan(fovYRadians.toDouble / 2.0)).toFloat
     val rangeInv = 1.0f / (near - far)
@@ -67,6 +72,33 @@ object Matrix4 {
     res(2) = -f.x; res(6) = -f.y; res(10) = -f.z; res(14) = f.dot(eye)
     res(15) = 1.0f
     res
+
+  def rotation(angleRad: Double, axisX: Float, axisY: Float, axisZ: Float): Matrix4 =
+    val c = cos(angleRad).toFloat
+    val s = sin(angleRad).toFloat
+    val t = 1 - c
+    
+    val len = sqrt(axisX * axisX + axisY * axisY + axisZ * axisZ).toFloat
+    val x = axisX / len
+    val y = axisY / len
+    val z = axisZ / len
+
+    val res = new Array[Float](16)
+
+    res(0) = t * x * x + c
+    res(1) = t * x * y + z * s
+    res(2) = t * x * z - y * s
+
+    res(4) = t * x * y - z * s
+    res(5) = t * y * y + c
+    res(6) = t * y * z + x * s
+
+    res(8) = t * x * z + y * s
+    res(9) = t * y * z - x * s
+    res(10) = t * z * z + c
+
+    res(15) = 1
+    res
 }
 
 extension (m: Matrix4) {
@@ -74,7 +106,7 @@ extension (m: Matrix4) {
   
   inline def update(r: Int, c: Int, value: Float): Unit = m(c * 4 + r) = value
 
-  @targetName("dotMat") // this is needed since both Mat4 and Vec3 are Array[Float] at compile-time and has the same JVM signature.
+  @targetName("dotMat") // this is needed since both Mat4 and Vec3 are Array[Float] at compile time and has the same JVM signature
   def *(other: Matrix4): Matrix4 =
     val res = new Array[Float](16)
     var c = 0

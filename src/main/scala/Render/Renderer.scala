@@ -7,29 +7,30 @@ import scalafx.scene.paint.Color
 
 
 class Renderer {
-  val camera: Camera = Camera(Vector3(0, 0, -10))
+  val camera: Camera = Camera(Vector3(0, 2, -10))
   val worldUp = Vector3(0, 1, 0)
   val lookAtVert = Vector3(0, 0, 0)
 
   private val xBuf = new Array[Double](3)
   private val yBuf = new Array[Double](3)
 
-  var testX = 0f
+  var inc = 0f
 
   def render(mesh: Mesh, draw: (Array[Double], Array[Double]) => Unit, width: Float, height: Float) = {
+    inc += 0.01f
+    if inc > 2 then inc = 0f
 
-    testX += 0.025f
-    if testX > 4 then testX = -4
-
-    val vData: IArray[Float] = mesh.vBuffer.data
-    val vStride: Int = mesh.vBuffer.layout.stride
-    val vAmount: Int = mesh.vBuffer.size
-
-    val fData: IArray[Int] = mesh.fBuffer.data
-    val fStride: Int = mesh.fBuffer.layout.stride
-    val fAmount: Int = mesh.fBuffer.size
+    val vBuffer = mesh.vBuffer
+    val vData: IArray[Float] = vBuffer.data
+    val vStride: Int = vBuffer.layout.stride
+    val vAmount: Int = vBuffer.size
 
     val posOffset: Int = mesh.vBuffer.layout.offsetOf("position")
+
+    val fBuffer = mesh.fBuffer
+    val fData: IArray[Int] = fBuffer.data
+    val fStride: Int = fBuffer.layout.stride
+    val fAmount: Int = fBuffer.size
 
     val spX = new Array[Double](vAmount)
     val spY = new Array[Double](vAmount)
@@ -37,7 +38,7 @@ class Renderer {
     // mega matrix
     val viewMatrix = Matrix4.lookAt(camera.pos, lookAtVert, worldUp)
     val projMatrix = Matrix4.perspective(Math.toRadians(45).toFloat, width/height, 0.1f, 100f)
-    val modelMatrix = Matrix4.translation(testX, 0, 0)
+    val modelMatrix = Matrix4.rotation(Math.PI / 2 * inc, 0, 1, 0)
 
     val mvpMatrix = projMatrix * viewMatrix * modelMatrix
 
