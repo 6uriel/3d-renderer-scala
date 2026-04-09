@@ -29,7 +29,7 @@ object App extends JFXApp3:
       }
     }
 
-    val mesh = ObjParser.parse(Source.fromFile("obj/porsche.obj"))
+    val mesh = ObjParser.parse(Source.fromFile("obj/male.obj"))
 
     def draw(xBuf: Array[Double], yBuf: Array[Double]): Unit =
       gc.fill = Color.Black

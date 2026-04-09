@@ -7,9 +7,9 @@ import scalafx.scene.paint.Color
 
 
 object Renderer {
-  val camera: Camera = Camera(Vector3(0, 0, -5))
+  val camera: Camera = Camera(Vector3(0, 2, -2))
   val worldUp = Vector3(0, 1, 0)
-  val lookAtVert = Vector3(0, 0, 0)
+  val lookAtVert = Vector3(0, 1, 0)
 
   private val xBuf = new Array[Double](3)
   private val yBuf = new Array[Double](3)
