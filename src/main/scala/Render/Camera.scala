@@ -1,5 +1,5 @@
 package Camera
 
-import Vector3._
+import Vector._
 
 case class Camera(pos: Vector3)

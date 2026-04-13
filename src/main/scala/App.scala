@@ -15,8 +15,12 @@ object App extends JFXApp3:
     val canvas = new Canvas(1920, 1080)
     val gc = canvas.graphicsContext2D
 
-    val framerate = 120
-    val frameInterval = 1_000_000_000L / framerate
+    var frameCount = 0
+    var lastFpsUpdate = 0L
+    var currentFps = 0
+
+    val targetFramerate = 120
+    val frameInterval = 1_000_000_000L / targetFramerate
     var lastUpdate = 0L
     
     stage = new JFXApp3.PrimaryStage {
@@ -30,6 +34,7 @@ object App extends JFXApp3:
     }
 
     val mesh = ObjParser.parse(Source.fromFile("obj/male.obj"))
+    val meshStats = s"Vertices: ${mesh.vBuffer.size} | Faces: ${mesh.fBuffer.size}"
 
     def draw(xBuf: Array[Double], yBuf: Array[Double]): Unit =
       gc.fill = Color.Black
@@ -45,10 +50,20 @@ object App extends JFXApp3:
 
         Renderer.render(mesh, draw, w, h)
 
-        val text = "Vertices: " + mesh.vBuffer.size + "\nFaces: " + mesh.fBuffer.size
+        frameCount += 1
+        // update fps counter
+        if (now - lastFpsUpdate >= 1_000_000_000L) {
+          currentFps = frameCount
+          frameCount = 0
+          lastFpsUpdate = now
+        }
+
+        gc.font = Font.font("Monospaced", 16)
         gc.fill = Color.Black
-        val textWidth = Text(text).layoutBounds.value.getWidth
-        gc.fillText(text, w - textWidth - 26, 32)
+
+        val fpsText = s"FPS: $currentFps"
+        gc.fillText(fpsText, 20, 30)
+        gc.fillText(meshStats, 20, 50)
 
         lastUpdate = now
     }

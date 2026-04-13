@@ -1,6 +1,6 @@
-package Matrix4
+package Matrix
 
-import Vector3._
+import Vector._
 import scala.annotation.targetName
 import scala.math.*
 
@@ -27,25 +27,13 @@ object Matrix4 {
     res(10) = 1
     res(15) = 1
     res
-    // Matrix4(
-    //   1, 0, 0, 0,
-    //   0, 1, 0, 0,
-    //   0, 0, 1, 0,
-    //   0, 0, 0, 1
-    // )
 
   inline def translation(x: Float, y: Float, z: Float): Matrix4 =
     val res = identity
-    res(3) = x
-    res(7) = y
-    res(11) = z
+    res(12) = x
+    res(13) = y
+    res(14) = z
     res
-    // Matrix4(
-    //   1, 0, 0, x,
-    //   0, 1, 0, y,
-    //   0, 0, 1, z,
-    //   0, 0, 0, 1
-    // )
 
   def perspective(fovYRadians: Float, aspect: Float, near: Float, far: Float): Matrix4 =
     val f = (1.0 / Math.tan(fovYRadians.toDouble / 2.0)).toFloat
@@ -107,27 +95,25 @@ extension (m: Matrix4) {
   inline def update(r: Int, c: Int, value: Float): Unit = m(c * 4 + r) = value
 
   @targetName("dotMat") // this is needed since both Mat4 and Vec3 are Array[Float] at compile time and has the same JVM signature
-  def *(other: Matrix4): Matrix4 =
+  def *(o: Matrix4): Matrix4 =
     val res = new Array[Float](16)
+
     var c = 0
-    while c < 4 do
-      var r = 0
-      while r < 4 do
-        var sum = 0.0f
-        var k = 0
-        while k < 4 do
-          sum += m(r, k) * other(k, c)
-          k += 1
-        res(c * 4 + r) = sum
-        r += 1
-      c += 1
+    while (c < 16) {
+      val oc0 = o(c); val oc1 = o(c+1); val oc2 = o(c+2); val oc3 = o(c+3)
+      res(c)   = m(0)*oc0 + m(4)*oc1 + m(8)*oc2  + m(12)*oc3
+      res(c+1) = m(1)*oc0 + m(5)*oc1 + m(9)*oc2  + m(13)*oc3
+      res(c+2) = m(2)*oc0 + m(6)*oc1 + m(10)*oc2 + m(14)*oc3
+      res(c+3) = m(3)*oc0 + m(7)*oc1 + m(11)*oc2 + m(15)*oc3
+      c += 4
+    }
     res
   
   @targetName("dotVec")
-  def *(other: Vector3): Vector3 =
-    val x = m(0) * other.x + m(4) * other.y + m(8)  * other.z + m(12)
-    val y = m(1) * other.x + m(5) * other.y + m(9)  * other.z + m(13)
-    val z = m(2) * other.x + m(6) * other.y + m(10) * other.z + m(14)
+  def *(o: Vector3): Vector3 =
+    val x = m(0) * o.x + m(4) * o.y + m(8)  * o.z + m(12)
+    val y = m(1) * o.x + m(5) * o.y + m(9)  * o.z + m(13)
+    val z = m(2) * o.x + m(6) * o.y + m(10) * o.z + m(14)
     Vector3(x, y, z)
 
   def project(v: Vector3): Vector3 =

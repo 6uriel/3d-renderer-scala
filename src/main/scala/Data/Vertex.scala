@@ -5,9 +5,17 @@ case class Attribute(name: String, size: Int)
 case class Layout(attributes: List[Attribute]) {
   val stride: Int = attributes.map(_.size).sum
 
-  def offsetOf(name: String): Int = {
-    attributes.takeWhile(_.name != name).map(_.size).sum
+  // pre-calculate offsets once
+  private val offsets: Map[String, Int] = {
+    var current = 0
+    attributes.map { a =>
+      val entry = a.name -> current
+      current += a.size
+      entry
+    }.toMap
   }
+
+  def offsetOf(name: String): Int = offsets.getOrElse(name, 0)
 }
 
 case class VBuffer(layout: Layout, data: IArray[Float]) {

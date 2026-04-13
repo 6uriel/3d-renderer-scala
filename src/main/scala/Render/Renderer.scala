@@ -1,5 +1,5 @@
-import Vector3._
-import Matrix4._
+import Vector._
+import Matrix._
 import Camera._
 import Data._
 import scalafx.scene.canvas.GraphicsContext
@@ -13,6 +13,16 @@ object Renderer {
 
   private val xBuf = new Array[Double](3)
   private val yBuf = new Array[Double](3)
+
+  private var spX = new Array[Double](1024)
+  private var spY = new Array[Double](1024)
+
+  private def ensureCapacity(size: Int): Unit = {
+    if (spX.length < size) {
+      spX = new Array[Double](size)
+      spY = new Array[Double](size)
+    }
+  }
 
   var inc = 0f
 
@@ -32,8 +42,7 @@ object Renderer {
     val fStride: Int = fBuffer.layout.stride
     val fAmount: Int = fBuffer.size
 
-    val spX = new Array[Double](vAmount)
-    val spY = new Array[Double](vAmount)
+    ensureCapacity(vAmount)
 
     // mega matrix
     val modelMatrix = Matrix4.rotation(Math.PI / 2 * inc, 0, 1, 0)
@@ -55,8 +64,8 @@ object Renderer {
 
       val pos = mvpMatrix.project(vx, vy, vz)
 
-      spX(i) = ((pos.x + 1.0) * width / 2.0)
-      spY(i) = ((1.0 - pos.y) * height / 2.0)
+      spX(i) = ((pos.x + 1.0f) * width / 2.0f)
+      spY(i) = ((1.0f - pos.y) * height / 2.0f)
 
       i += 1
     }
