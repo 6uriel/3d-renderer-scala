@@ -1,21 +1,33 @@
 import scalafx.application.JFXApp3
+import scalafx.application.Platform
 import scalafx.scene.Scene
 import scalafx.scene.canvas.Canvas
 import scalafx.scene.paint.Color
+import scalafx.scene.control.CheckBox
 import scalafx.animation.AnimationTimer
-import scalafx.application.Platform
 import Data._
 import scala.io.Source
 import scalafx.scene.text.Font
-import scalafx.scene.layout.VBox
+import scalafx.scene.layout.HBox
 import scalafx.scene.control.Button
 import scalafx.stage.FileChooser
 import scalafx.stage.FileChooser.ExtensionFilter
-import scalafx.scene.input.{MouseButton, MouseEvent, ScrollEvent}
+import scalafx.scene.input.{MouseButton, MouseEvent, ScrollEvent, DragEvent, TransferMode}
 import scalafx.Includes._
+import scala.jdk.CollectionConverters._
 
 object App extends JFXApp3:
   val bgColor = Color.web("#1a1a1a")
+  val buttonStyle = """
+        |-fx-background-color: #2c2c2c;
+        |-fx-text-fill: white;
+        |-fx-font-family: Monospaced;
+        |-fx-font-size: 13px;
+        |-fx-padding: 6 14 6 14;
+        |-fx-background-radius: 4;
+        |-fx-cursor: hand;
+      """.stripMargin // oh my god i hate doing uis
+
 
   override def start(): Unit =
     val canvas = new Canvas(1920, 1080)
@@ -34,15 +46,7 @@ object App extends JFXApp3:
 
     // UI
     val fileButton = new Button("Load OBJ File") {
-      style = """
-        |-fx-background-color: #2c2c2c;
-        |-fx-text-fill: white;
-        |-fx-font-family: Monospaced;
-        |-fx-font-size: 13px;
-        |-fx-padding: 6 14 6 14;
-        |-fx-background-radius: 4;
-        |-fx-cursor: hand;
-      """.stripMargin // oh my god i hate doing uis
+      style = buttonStyle
       onAction = _ => {
         val fc = new FileChooser {
           title = "Open OBJ File"
@@ -55,10 +59,26 @@ object App extends JFXApp3:
         }
       }
     }
+    
+    val wireframeButton = new CheckBox("Wireframe") {
+      style = buttonStyle
+      onAction = _ => {
+        SettingsController.wireframe = !SettingsController.wireframe
+      }
+    }
 
-    val toolbar = new VBox {
-      style = "-fx-background-color: #1a1a1a; -fx-padding: 6 10 6 10;"
-      children = Seq(fileButton)
+    val cullingButton = new CheckBox("Backface Culling") {
+      style = buttonStyle
+      selected = true
+      onAction = _ => {
+        SettingsController.backface = !SettingsController.backface
+      }
+    }
+
+    val toolbar = new HBox {
+      style = s"-fx-background-color: $bgColor; -fx-padding: 6 10 6 10;"
+      children = Seq(fileButton, wireframeButton, cullingButton)
+      spacing = 8
     }
 
     val rootr = new scalafx.scene.layout.BorderPane {
@@ -112,10 +132,33 @@ object App extends JFXApp3:
     canvas.onScroll = (e: ScrollEvent) =>
       CameraController.zoom((-e.deltaY / 40.0).toFloat)
 
+    // drag & drop
+    canvas.onDragOver = (e: DragEvent) =>
+      if e.dragboard.hasFiles &&
+         e.dragboard.files.exists(_.getName.endsWith(".obj")) then
+        // this is just to show the visual accepted cursor
+        e.acceptTransferModes(TransferMode.Copy)
+      e.consume()
+
+    canvas.onDragDropped = (e: DragEvent) =>
+      val db = e.dragboard
+      if db.hasFiles then
+        db.files
+          .find(_.getName.endsWith(".obj"))
+          .foreach { file =>
+            mesh      = ObjParser.parse(Source.fromFile(file))
+            meshStats = s"Vertices: ${mesh.vBuffer.size} | Faces: ${mesh.fBuffer.size} | ${file.getName}"
+          }
+      e.setDropCompleted(db.hasFiles)
+      e.consume()
+
     // rendering
     def draw(xBuf: Array[Double], yBuf: Array[Double]): Unit =
-      gc.fill = Color.Black
-      gc.fillPolygon(xBuf, yBuf, 3)
+      gc.fill = Color.web("#8f9092")
+      if SettingsController.wireframe then
+        gc.strokePolygon(xBuf, yBuf, 3)
+      else
+        gc.fillPolygon(xBuf, yBuf, 3)
 
     // main loop
     val timer = AnimationTimer { now =>

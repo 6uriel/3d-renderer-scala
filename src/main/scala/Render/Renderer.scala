@@ -14,6 +14,7 @@ object Renderer {
   private var spY = new Array[Double](1024)
 
   val camera = CameraController
+  val settings = SettingsController
 
   // similar resizing logic as ArrayBuffer
   private def ensureCapacity(size: Int): Unit = {
@@ -76,9 +77,9 @@ object Renderer {
       val i3 = face.v3
 
       // backface culling
-      val area = (spX(i2) - spX(i1)) * (spY(i3) - spY(i1)) - (spY(i2) - spY(i1)) * (spX(i3) - spX(i1))
+      val visible = !settings.backface || (spX(i2) - spX(i1)) * (spY(i3) - spY(i1)) - (spY(i2) - spY(i1)) * (spX(i3) - spX(i1)) < 0
 
-      if area < 0 then
+      if visible then
         xBuf(0) = spX(i1)
         yBuf(0) = spY(i1)
         xBuf(1) = spX(i2)
