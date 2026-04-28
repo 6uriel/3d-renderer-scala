@@ -94,7 +94,6 @@ extension (m: Matrix4) {
   
   inline def update(r: Int, c: Int, value: Float): Unit = m(c * 4 + r) = value
 
-  @targetName("dotMat") // this is needed since both Mat4 and Vec3 are Array[Float] at compile time and has the same JVM signature
   def *(o: Matrix4): Matrix4 =
     val res = new Array[Float](16)
 
@@ -109,7 +108,6 @@ extension (m: Matrix4) {
     }
     res
   
-  @targetName("dotVec")
   def *(o: Vector3): Vector3 =
     val x = m(0) * o.x + m(4) * o.y + m(8)  * o.z + m(12)
     val y = m(1) * o.x + m(5) * o.y + m(9)  * o.z + m(13)

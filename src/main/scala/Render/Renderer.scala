@@ -1,22 +1,21 @@
 import Vector._
 import Matrix._
-import Camera._
 import Data._
 import scalafx.scene.canvas.GraphicsContext
 import scalafx.scene.paint.Color
 
 
 object Renderer {
-  val camera: Camera = Camera(Vector3(0, 2, -2))
-  val worldUp = Vector3(0, 1, 0)
-  val lookAtVert = Vector3(0, 1, 0)
-
+  // pre-allocation
   private val xBuf = new Array[Double](3)
   private val yBuf = new Array[Double](3)
 
   private var spX = new Array[Double](1024)
   private var spY = new Array[Double](1024)
 
+  val camera = CameraController
+
+  // similar resizing logic as ArrayBuffer
   private def ensureCapacity(size: Int): Unit = {
     if (spX.length < size) {
       spX = new Array[Double](size)
@@ -24,12 +23,7 @@ object Renderer {
     }
   }
 
-  var inc = 0f
-
   def render(mesh: Mesh, draw: (Array[Double], Array[Double]) => Unit, width: Float, height: Float) = {
-    inc += 0.005f
-    if inc > 4 then inc = 0f
-
     val vBuffer = mesh.vBuffer
     val vData: IArray[Float] = vBuffer.data
     val vStride: Int = vBuffer.layout.stride
@@ -45,8 +39,8 @@ object Renderer {
     ensureCapacity(vAmount)
 
     // mega matrix
-    val modelMatrix = Matrix4.rotation(Math.PI / 2 * inc, 0, 1, 0)
-    val viewMatrix = Matrix4.lookAt(camera.pos, lookAtVert, worldUp)
+    val modelMatrix = Matrix4.identity
+    val viewMatrix = Matrix4.lookAt(camera.cameraPos, camera.pivot, camera.worldUp)
     val projMatrix = Matrix4.perspective(Math.toRadians(45).toFloat, width/height, 0.1f, 100f)
 
     val mvpMatrix = projMatrix * viewMatrix * modelMatrix
@@ -92,6 +86,7 @@ object Renderer {
         xBuf(2) = spX(i3)
         yBuf(2) = spY(i3)
 
+        // using the method given as param, this is replaceable 
         draw(xBuf, yBuf)
       f += 1
     }
