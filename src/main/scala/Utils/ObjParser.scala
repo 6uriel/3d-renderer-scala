@@ -37,7 +37,7 @@ object ObjParser:
 
     val fLayout: Layout = {
       val attrs = ArrayBuffer(Attribute("vertex", 3))
-      if (hasVt) attrs += Attribute("texture", 3)
+      if (hasVt) attrs += Attribute("texture", 3) // we dont even use this lol
       if (hasVn) attrs += Attribute("normal", 3)
       Layout(attrs.toList)
     }

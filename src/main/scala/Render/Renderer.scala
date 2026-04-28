@@ -3,6 +3,8 @@ import Matrix._
 import Data._
 import scalafx.scene.canvas.GraphicsContext
 import scalafx.scene.paint.Color
+import scala.collection.parallel.CollectionConverters._
+import java.util.concurrent.atomic.AtomicInteger
 
 
 object Renderer {
@@ -12,22 +14,31 @@ object Renderer {
 
   private var spX = new Array[Double](1024)
   private var spY = new Array[Double](1024)
+  private var spZ = new Array[Double](1024)
 
   private var wpX = new Array[Float](1024)
   private var wpY = new Array[Float](1024)
   private var wpZ = new Array[Float](1024)
 
+  private var indices   = new Array[java.lang.Integer](1024)
+  private var resultBuf = new Array[Double](1024 * 12)
+
   val camera = CameraController
   val settings = SettingsController
 
-  // similar resizing logic as ArrayBuffer
+  // similar resizing logic as ArrayBuffer, we pre-allocate and resize only when needed.
   private def ensureCapacity(size: Int): Unit = {
     if (spX.length < size) {
       spX = new Array[Double](size)
       spY = new Array[Double](size)
+      spZ = new Array[Double](size)
+
       wpX = new Array[Float](size)
       wpY = new Array[Float](size)
       wpZ = new Array[Float](size)
+
+      indices   = new Array[java.lang.Integer](size)
+      resultBuf = new Array[Double](size * 12)
     }
   }
 
@@ -37,7 +48,6 @@ object Renderer {
 
     val posOffset: Int = vBuffer.layout.offsetOf("position")
     val vertexOffset: Int = fBuffer.layout.offsetOf("vertex")
-    val normalOffset: Int = fBuffer.layout.offsetOf("normal")
 
     ensureCapacity(vBuffer.size)
 
@@ -51,8 +61,7 @@ object Renderer {
     // projection
     given IArray[Float] = vBuffer.data
 
-    var i = 0
-    while (i < vBuffer.size) {
+    (0 until vBuffer.size).toArray.par.foreach {i => // parallelism
       val vertex: Vertex = Vertex(i * vBuffer.layout.stride)
 
       val vx: Float = vertex.vx(posOffset)
@@ -64,23 +73,24 @@ object Renderer {
       // screen space
       spX(i) = ((pos.x + 1.0f) * width / 2.0f)
       spY(i) = ((1.0f - pos.y) * height / 2.0f)
+      spZ(i) = pos.z // this is depth (later used in sorting)
 
       // world space
       val world = modelMatrix.project(vx, vy, vz)
       wpX(i) = world.x
       wpY(i) = world.y
       wpZ(i) = world.z
-
-      i += 1
     }
-    
-    // draw
+
+    // projection
     given IArray[Int] = fBuffer.data
 
-    var f = 0
-    while (f < fBuffer.size) {
-      val face: Face = Face(f * fBuffer.layout.stride)
+    // we flat pack per visible face: x0,x1,x2, y0,y1,y2, z0,z1,z2, nx,ny,nz
+    val stride    = 12
+    val count     = new AtomicInteger(0)
 
+    (0 until fBuffer.size).toArray.par.foreach { f => // same thing here
+      val face = Face(f * fBuffer.layout.stride)
       val i1 = face.v1(vertexOffset)
       val i2 = face.v2(vertexOffset)
       val i3 = face.v3(vertexOffset)
@@ -92,22 +102,46 @@ object Renderer {
       val ny = az * bx - ax * bz
       val nz = ax * by - ay * bx
       val len = Math.sqrt(nx * nx + ny * ny + nz * nz).toFloat
-      val fn  = if len > 0f then Vector3(nx / len, ny / len, nz / len) else Vector3(0f, 1f, 0f)
+      val fnx = if len > 0f then nx / len else 0f
+      val fny = if len > 0f then ny / len else 1f
+      val fnz = if len > 0f then nz / len else 0f
 
       // backface culling
-      val visible = !settings.backface || (spX(i2) - spX(i1)) * (spY(i3) - spY(i1)) - (spY(i2) - spY(i1)) * (spX(i3) - spX(i1)) < 0
+      val visible = !settings.backface ||
+        (spX(i2) - spX(i1)) * (spY(i3) - spY(i1)) -
+        (spY(i2) - spY(i1)) * (spX(i3) - spX(i1)) < 0
 
-      if visible then
-        xBuf(0) = spX(i1)
-        yBuf(0) = spY(i1)
-        xBuf(1) = spX(i2)
-        yBuf(1) = spY(i2)
-        xBuf(2) = spX(i3)
-        yBuf(2) = spY(i3)
-
-        // using the method given as param, this is replaceable 
-        draw(xBuf, yBuf, fn)
-      f += 1
+      if visible then // only add the ones that we render
+        val slot = count.getAndIncrement() * stride // 
+        resultBuf(slot + 0) = spX(i1); resultBuf(slot + 1) = spX(i2); resultBuf(slot + 2) = spX(i3)
+        resultBuf(slot + 3) = spY(i1); resultBuf(slot + 4) = spY(i2); resultBuf(slot + 5) = spY(i3)
+        resultBuf(slot + 6) = spZ(i1); resultBuf(slot + 7) = spZ(i2); resultBuf(slot + 8) = spZ(i3)
+        resultBuf(slot + 9) = fnx;     resultBuf(slot + 10) = fny;    resultBuf(slot + 11) = fnz
     }
+
+    val faceCount = count.get()
+
+    // sort an index array since resultBuf is flat packed
+    // here we reset
+    java.util.Arrays.setAll(indices, identity(_))  // fills indices(i) = i
+
+    // sort them by average z of each face (painters algorithm)
+    // we use java's sort since scala doesnt have a "in-place" implementation of sort that gives the option to choose a range (.sortInPlaceWith doesnt)
+    // this is also why our indices array's type is java.lang.Integer
+    java.util.Arrays.sort(indices, 0, faceCount, (a: java.lang.Integer, b: java.lang.Integer) =>
+      val zA = (resultBuf(a * stride + 6) + resultBuf(a * stride + 7) + resultBuf(a * stride + 8)) / 3.0
+      val zB = (resultBuf(b * stride + 6) + resultBuf(b * stride + 7) + resultBuf(b * stride + 8)) / 3.0
+      java.lang.Double.compare(zB, zA)
+    )
+
+    // draw in sorted order
+    var i = 0
+    while i < faceCount do
+      val base = indices(i) * stride
+      xBuf(0) = resultBuf(base);     xBuf(1) = resultBuf(base + 1); xBuf(2) = resultBuf(base + 2)
+      yBuf(0) = resultBuf(base + 3); yBuf(1) = resultBuf(base + 4); yBuf(2) = resultBuf(base + 5)
+      val fn = Vector3(resultBuf(base + 9).toFloat, resultBuf(base + 10).toFloat, resultBuf(base + 11).toFloat)
+      draw(xBuf, yBuf, fn)
+      i += 1
   }
 }

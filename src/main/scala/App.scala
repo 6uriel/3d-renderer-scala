@@ -38,7 +38,7 @@ object App extends JFXApp3:
     var lastFpsUpdate = 0L
     var currentFps = 0
 
-    val targetFramerate = 120
+    val targetFramerate = 60
     val frameInterval = 1_000_000_000L / targetFramerate
     var lastUpdate = 0L
 
@@ -84,9 +84,8 @@ object App extends JFXApp3:
       }
     }
 
-
     val toolbar = new HBox {
-      style = s"-fx-background-color: $bgColor; -fx-padding: 6 10 6 10;"
+      style = s"-fx-background-color: #1a1a1a; -fx-padding: 6 10 6 10;"
       children = Seq(fileButton, wireframeButton, cullingButton, lightingButton)
       spacing = 8
     }
@@ -102,6 +101,7 @@ object App extends JFXApp3:
     canvas.width  <== rootr.width
     canvas.height <== rootr.height - toolbar.height
 
+    // actual stage
     stage = new JFXApp3.PrimaryStage {
       title = "3D Renderer"
       scene = new Scene(400, 400) {
@@ -117,7 +117,7 @@ object App extends JFXApp3:
     var lastMouseY = 0.0
     var isMDown  = false
 
-    // listeners
+    // mouse listeners
     canvas.onMousePressed = (e: MouseEvent) =>
       if (e.button == MouseButton.PRIMARY) then
         isMDown  = true
@@ -142,7 +142,7 @@ object App extends JFXApp3:
     canvas.onScroll = (e: ScrollEvent) =>
       CameraController.zoom((-e.deltaY / 40.0).toFloat)
 
-    // drag & drop
+    // drag & drop listeners
     canvas.onDragOver = (e: DragEvent) =>
       if e.dragboard.hasFiles &&
          e.dragboard.files.exists(_.getName.endsWith(".obj")) then
