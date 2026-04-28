@@ -6,6 +6,7 @@ import scalafx.scene.paint.Color
 import scalafx.scene.control.CheckBox
 import scalafx.animation.AnimationTimer
 import Data._
+import Vector._
 import scala.io.Source
 import scalafx.scene.text.Font
 import scalafx.scene.layout.HBox
@@ -26,7 +27,7 @@ object App extends JFXApp3:
         |-fx-padding: 6 14 6 14;
         |-fx-background-radius: 4;
         |-fx-cursor: hand;
-      """.stripMargin // oh my god i hate doing uis
+      """.stripMargin // oh my god i hate doing ui
 
 
   override def start(): Unit =
@@ -75,9 +76,18 @@ object App extends JFXApp3:
       }
     }
 
+    val lightingButton = new CheckBox("Lighting") {
+      style = buttonStyle
+      selected = true
+      onAction = _ => {
+        SettingsController.ligthing = !SettingsController.ligthing
+      }
+    }
+
+
     val toolbar = new HBox {
       style = s"-fx-background-color: $bgColor; -fx-padding: 6 10 6 10;"
-      children = Seq(fileButton, wireframeButton, cullingButton)
+      children = Seq(fileButton, wireframeButton, cullingButton, lightingButton)
       spacing = 8
     }
 
@@ -94,7 +104,7 @@ object App extends JFXApp3:
 
     stage = new JFXApp3.PrimaryStage {
       title = "3D Renderer"
-      scene = new Scene(1920, 1080) {
+      scene = new Scene(400, 400) {
         content = rootr
         fill = bgColor
         canvas.width  <== width
@@ -153,8 +163,16 @@ object App extends JFXApp3:
       e.consume()
 
     // rendering
-    def draw(xBuf: Array[Double], yBuf: Array[Double]): Unit =
-      gc.fill = Color.web("#8f9092")
+    val lightDir = Vector3(0.5f, 1f, -0.8f).normalize
+    val ambient  = 0.15f
+
+    def draw(xBuf: Array[Double], yBuf: Array[Double], fn: Vector3): Unit =
+      if SettingsController.ligthing then
+        val diffuse    = Math.max(0f, fn.dot(lightDir))
+        val brightness = ambient + (1f - ambient) * diffuse
+        val c          = brightness.toDouble
+        gc.fill = Color.color(c, c, c)
+      else gc.fill = Color.web("#8f9092")
       if SettingsController.wireframe then
         gc.strokePolygon(xBuf, yBuf, 3)
       else
@@ -187,6 +205,7 @@ object App extends JFXApp3:
     }
     timer.start()
 
+  // because java
   override def stopApp(): Unit = {
     Platform.exit()
     sys.exit(0)

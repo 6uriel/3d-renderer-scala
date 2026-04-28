@@ -18,7 +18,7 @@ case class Layout(attributes: List[Attribute]) {
   def offsetOf(name: String): Int = offsets.getOrElse(name, 0)
 }
 
-case class VBuffer(layout: Layout, data: IArray[Float]) {
+case class Buffer[T](layout: Layout, data: IArray[T]) {
   val size = data.length / layout.stride
 }
 

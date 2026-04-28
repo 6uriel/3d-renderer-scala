@@ -1,6 +1,6 @@
 package Data
 
 case class Mesh(
-  vBuffer: VBuffer,
-  fBuffer: FBuffer
+  vBuffer: Buffer[Float],
+  fBuffer: Buffer[Int]
 )

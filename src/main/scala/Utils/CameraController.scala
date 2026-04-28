@@ -2,7 +2,6 @@ import Vector._
 
 object CameraController:
   val worldUp = Vector3(0f, 1f, 0f)
-
   var pivot     = Vector3(0f, 1f, 0f)   // orbit target
   var distance  = 5f
   var azimuth   = 0f                    // horizontal angle (radians)

@@ -2,6 +2,7 @@ import scala.io.Source
 import scala.util.Try
 import Data._
 import scala.collection.mutable.ArrayBuffer
+import scalafx.scene.input.KeyCode.I
 
 object ObjParser:
   def parse(source: Source): Mesh = {
@@ -13,12 +14,21 @@ object ObjParser:
     for line <- source.getLines() do
       val trimmed = line.trim
       if trimmed.nonEmpty && !trimmed.startsWith("#") then
-        val parts = trimmed.split("\\s+").toSeq
+        val parts = trimmed.split("\\s+").toSeq // remove all useless whitespaces with regex
         parts match
-          case "v"  +: coords => parseVertex(coords, vertices)
-          case "vn" +: coords => //TODO
+          case "v"  +: coords => parse3Float(coords, vertices)
+          case "vn" +: coords => // we cant (or there is no point to) use this, since we dont have access to pixel shaders
           case "f"  +: refs   => rawFaces += refs
           case _ =>
+
+    // second pass
+    rawFaces.map(triangulate).flatten.map { face =>
+      val split = face.map(string => string.split("/").flatMap(s => Try(s.toInt - 1).toOption)) // what even is this
+      val part0 = split.flatMap(_.lift(0))
+      val part1 = split.flatMap(_.lift(1))
+      val part2 = split.flatMap(_.lift(2))
+      faces ++= (part0 ++ part1 ++ part2)
+    }
 
     // check for vt/vn
     val (hasVt, hasVn) =
@@ -26,25 +36,17 @@ object ObjParser:
       else detectFaceFormat(rawFaces(0).head)
 
     val fLayout: Layout = {
-      val attrs = ArrayBuffer(Attribute("v", 3))
-      if (hasVt) attrs += Attribute("vt", 3)
-      if (hasVn) attrs += Attribute("vn", 3)
+      val attrs = ArrayBuffer(Attribute("vertex", 3))
+      if (hasVt) attrs += Attribute("texture", 3)
+      if (hasVn) attrs += Attribute("normal", 3)
       Layout(attrs.toList)
     }
 
-    // second pass
-    rawFaces.map(triangulate).flatten.map { face =>
-      val split = face.map(string => string.split("/").flatMap(s => Try(s.toInt - 1).toOption))
-      val part0 = split.flatMap(_.lift(0))
-      val part1 = split.flatMap(_.lift(1))
-      val part2 = split.flatMap(_.lift(2))
-      faces ++= (part0 ++ part1 ++ part2)
-    }
-
     val vLayout = Layout(List[Attribute](Attribute("position", 3)))
+    val nLayout = Layout(List[Attribute](Attribute("normal", 3)))
 
-    val vBuffer = VBuffer(vLayout, IArray.unsafeFromArray(vertices.toArray))
-    val fBuffer = FBuffer(fLayout, IArray.unsafeFromArray(faces.toArray))
+    val fBuffer = Buffer(fLayout, IArray.unsafeFromArray(faces.toArray))
+    val vBuffer = Buffer(vLayout, IArray.unsafeFromArray(vertices.toArray))
 
     Mesh(vBuffer, fBuffer)
   }
@@ -53,10 +55,10 @@ object ObjParser:
     if (face.length < 3) Seq.empty
       else (1 until face.length - 1).map(i => Seq(face(0), face(i), face(i + 1)))
 
-  private def parseVertex(args: Seq[String], vertices: ArrayBuffer[Float]): Unit =
+  private def parse3Float(args: Seq[String], buffer: ArrayBuffer[Float]): Unit =
     args.flatMap(s => Try(s.toFloat).toOption) match
-      case Seq(x, y, z, w) => vertices ++= Seq(x, y, z)
-      case s @ Seq(x, y, z)  => vertices ++= s
+      case Seq(x, y, z, w) => buffer ++= Seq(x, y, z)
+      case s @ Seq(x, y, z)  => buffer ++= s
       case _ =>
 
   private def detectFaceFormat(token: String): (Boolean, Boolean) = {
