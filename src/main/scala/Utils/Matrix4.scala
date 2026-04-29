@@ -120,10 +120,9 @@ extension (m: Matrix4) {
     val z = m(2, 0) * v.x + m(2, 1) * v.y + m(2, 2) * v.z + m(2, 3)
     val w = m(3, 0) * v.x + m(3, 1) * v.y + m(3, 2) * v.z + m(3, 3)
 
-    if w != 1.0f && w != 0.0f then
+    if (w != 1.0f && w != 0.0f) {
       Vector3(x / w, y / w, z / w)
-    else 
-      Vector3(x, y, z)
+    } else Vector3(x, y, z)
 
   def project(vx: Float, vy: Float, vz: Float): Vector3 =
     val x = m(0, 0) * vx + m(0, 1) * vy + m(0, 2) * vz + m(0, 3)
@@ -131,8 +130,7 @@ extension (m: Matrix4) {
     val z = m(2, 0) * vx + m(2, 1) * vy + m(2, 2) * vz + m(2, 3)
     val w = m(3, 0) * vx + m(3, 1) * vy + m(3, 2) * vz + m(3, 3)
 
-    if w != 1.0f && w != 0.0f then
+    if (w != 1.0f && w != 0.0f) {
       Vector3(x / w, y / w, z / w)
-    else 
-      Vector3(x, y, z)
+    } else Vector3(x, y, z)
 }

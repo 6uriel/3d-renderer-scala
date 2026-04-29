@@ -9,47 +9,48 @@ import java.util.concurrent.atomic.AtomicInteger
 
 object Renderer {
   // pre-allocation
+  val size = 1024
   private val xBuf = new Array[Double](3)
   private val yBuf = new Array[Double](3)
 
-  private var spX = new Array[Double](1024)
-  private var spY = new Array[Double](1024)
-  private var spZ = new Array[Double](1024)
+  private var spX = new Array[Double](size)
+  private var spY = new Array[Double](size)
+  private var spZ = new Array[Double](size)
 
-  private var wpX = new Array[Float](1024)
-  private var wpY = new Array[Float](1024)
-  private var wpZ = new Array[Float](1024)
+  private var wpX = new Array[Float](size)
+  private var wpY = new Array[Float](size)
+  private var wpZ = new Array[Float](size)
 
-  private var indices   = new Array[java.lang.Integer](1024)
-  private var resultBuf = new Array[Double](1024 * 12)
+  private var indices   = new Array[java.lang.Integer](size)
+  private var resultBuf = new Array[Double](size * 12)
 
   val camera = CameraController
   val settings = SettingsController
 
   // similar resizing logic as ArrayBuffer, we pre-allocate and resize only when needed.
-  private def ensureCapacity(size: Int): Unit = {
-    if (spX.length < size) {
-      spX = new Array[Double](size)
-      spY = new Array[Double](size)
-      spZ = new Array[Double](size)
-
-      wpX = new Array[Float](size)
-      wpY = new Array[Float](size)
-      wpZ = new Array[Float](size)
-
-      indices   = new Array[java.lang.Integer](size)
-      resultBuf = new Array[Double](size * 12)
+  private def ensureCapacity(vertexCount: Int, faceCount: Int): Unit =
+    if (spX.length < vertexCount) {
+      spX = new Array[Double](vertexCount)
+      spY = new Array[Double](vertexCount)
+      spZ = new Array[Double](vertexCount)
+      wpX = new Array[Float](vertexCount)
+      wpY = new Array[Float](vertexCount)
+      wpZ = new Array[Float](vertexCount)
     }
-  }
+    val resultSize = faceCount * 12
+    if (resultBuf.length < resultSize) {
+      resultBuf = new Array[Double](resultSize)
+      indices   = new Array[java.lang.Integer](faceCount)
+    }
 
-  def render(mesh: Mesh, draw: (Array[Double], Array[Double], Vector3) => Unit, width: Float, height: Float) = {
+  def render(mesh: Mesh, draw: (Array[Double], Array[Double], Vector3) => Unit, width: Float, height: Float) =
     val vBuffer = mesh.vBuffer
     val fBuffer = mesh.fBuffer
 
     val posOffset: Int = vBuffer.layout.offsetOf("position")
     val vertexOffset: Int = fBuffer.layout.offsetOf("vertex")
 
-    ensureCapacity(vBuffer.size)
+    ensureCapacity(vBuffer.size, fBuffer.size)
 
     // mega matrix
     val modelMatrix = Matrix4.identity
@@ -58,7 +59,7 @@ object Renderer {
 
     val mvpMatrix = projMatrix * viewMatrix * modelMatrix
 
-    // projection
+    // translation
     given IArray[Float] = vBuffer.data
 
     (0 until vBuffer.size).toArray.par.foreach {i => // parallelism
@@ -111,12 +112,13 @@ object Renderer {
         (spX(i2) - spX(i1)) * (spY(i3) - spY(i1)) -
         (spY(i2) - spY(i1)) * (spX(i3) - spX(i1)) < 0
 
-      if visible then // only add the ones that we render
+      if (visible) { // only add the ones that we render
         val slot = count.getAndIncrement() * stride // 
         resultBuf(slot + 0) = spX(i1); resultBuf(slot + 1) = spX(i2); resultBuf(slot + 2) = spX(i3)
         resultBuf(slot + 3) = spY(i1); resultBuf(slot + 4) = spY(i2); resultBuf(slot + 5) = spY(i3)
         resultBuf(slot + 6) = spZ(i1); resultBuf(slot + 7) = spZ(i2); resultBuf(slot + 8) = spZ(i3)
         resultBuf(slot + 9) = fnx;     resultBuf(slot + 10) = fny;    resultBuf(slot + 11) = fnz
+      }
     }
 
     val faceCount = count.get()
@@ -143,5 +145,4 @@ object Renderer {
       val fn = Vector3(resultBuf(base + 9).toFloat, resultBuf(base + 10).toFloat, resultBuf(base + 11).toFloat)
       draw(xBuf, yBuf, fn)
       i += 1
-  }
 }

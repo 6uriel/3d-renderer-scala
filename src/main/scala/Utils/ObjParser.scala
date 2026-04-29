@@ -4,22 +4,24 @@ import Data._
 import scala.collection.mutable.ArrayBuffer
 import scalafx.scene.input.KeyCode.I
 
-object ObjParser:
-  def parse(source: Source): Mesh = {
+object ObjParser {
+  def parse(source: Source): Mesh =
     val vertices = ArrayBuffer[Float]()
     val faces = ArrayBuffer[Int]()
     val rawFaces = ArrayBuffer[Seq[String]]()
 
     // first pass
-    for line <- source.getLines() do
+    for (line <- source.getLines()) {
       val trimmed = line.trim
-      if trimmed.nonEmpty && !trimmed.startsWith("#") then
+      if (trimmed.nonEmpty && !trimmed.startsWith("#")) {
         val parts = trimmed.split("\\s+").toSeq // remove all useless whitespaces with regex
         parts match
           case "v"  +: coords => parse3Float(coords, vertices)
           case "vn" +: coords => // we cant (or there is no point to) use this, since we dont have access to pixel shaders
           case "f"  +: refs   => rawFaces += refs
           case _ =>
+      }
+    }
 
     // second pass
     rawFaces.map(triangulate).flatten.map { face =>
@@ -49,11 +51,10 @@ object ObjParser:
     val vBuffer = Buffer(vLayout, IArray.unsafeFromArray(vertices.toArray))
 
     Mesh(vBuffer, fBuffer)
-  }
   
   private def triangulate(face: Seq[String]): Seq[Seq[String]] =
     if (face.length < 3) Seq.empty
-      else (1 until face.length - 1).map(i => Seq(face(0), face(i), face(i + 1)))
+    else (1 until face.length - 1).map(i => Seq(face(0), face(i), face(i + 1)))
 
   private def parse3Float(args: Seq[String], buffer: ArrayBuffer[Float]): Unit =
     args.flatMap(s => Try(s.toFloat).toOption) match
@@ -61,12 +62,12 @@ object ObjParser:
       case s @ Seq(x, y, z)  => buffer ++= s
       case _ =>
 
-  private def detectFaceFormat(token: String): (Boolean, Boolean) = {
+  private def detectFaceFormat(token: String): (Boolean, Boolean) =
     val slashCount = token.count(_ == '/')
     if (slashCount == 0) (false, false)
     else if (slashCount == 1) (true, false)
-    else 
+    else {
       val dblSlash = token.contains("//")
       if (dblSlash) (false, true) else (true, true)
-  }
-
+    }
+}

@@ -6,14 +6,13 @@ case class Layout(attributes: List[Attribute]) {
   val stride: Int = attributes.map(_.size).sum
 
   // pre-calculate offsets once
-  private val offsets: Map[String, Int] = {
+  private val offsets: Map[String, Int] =
     var current = 0
     attributes.map { a =>
       val entry = a.name -> current
       current += a.size
       entry
     }.toMap
-  }
 
   def offsetOf(name: String): Int = offsets.getOrElse(name, 0)
 }

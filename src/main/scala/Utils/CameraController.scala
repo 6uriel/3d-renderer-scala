@@ -1,6 +1,6 @@
 import Vector._
 
-object CameraController:
+object CameraController {
   val worldUp = Vector3(0f, 1f, 0f)
   var pivot     = Vector3(0f, 1f, 0f)   // orbit target
   var distance  = 5f
@@ -46,3 +46,4 @@ object CameraController:
       pivot.y + right.y * (-dx * speed) + up.y * (dy * speed),
       pivot.z + right.z * (-dx * speed) + up.z * (dy * speed)
     )
+}

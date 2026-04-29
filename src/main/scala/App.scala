@@ -119,46 +119,49 @@ object App extends JFXApp3:
 
     // mouse listeners
     canvas.onMousePressed = (e: MouseEvent) =>
-      if (e.button == MouseButton.PRIMARY) then
+      if (e.button == MouseButton.PRIMARY) {
         isMDown  = true
         lastMouseX = e.x
         lastMouseY = e.y
+      }
 
     canvas.onMouseReleased = (e: MouseEvent) =>
-      if (e.button == MouseButton.PRIMARY) then
+      if (e.button == MouseButton.PRIMARY) {
         isMDown = false
+      }
 
     canvas.onMouseDragged = (e: MouseEvent) =>
-      if isMDown then
+      if (isMDown) {
         val dx = (e.x - lastMouseX).toFloat
         val dy = (e.y - lastMouseY).toFloat
-        if e.isShiftDown then
+        if (e.isShiftDown) {
           CameraController.pan(dx, dy)
-        else
-          CameraController.orbit(dx, dy)
+        } else CameraController.orbit(dx, dy)
         lastMouseX = e.x
         lastMouseY = e.y
+      }
 
     canvas.onScroll = (e: ScrollEvent) =>
       CameraController.zoom((-e.deltaY / 40.0).toFloat)
 
     // drag & drop listeners
     canvas.onDragOver = (e: DragEvent) =>
-      if e.dragboard.hasFiles &&
-         e.dragboard.files.exists(_.getName.endsWith(".obj")) then
+      if (e.dragboard.hasFiles && e.dragboard.files.exists(_.getName.endsWith(".obj"))) {
         // this is just to show the visual accepted cursor
         e.acceptTransferModes(TransferMode.Copy)
+      }
       e.consume()
 
     canvas.onDragDropped = (e: DragEvent) =>
       val db = e.dragboard
-      if db.hasFiles then
+      if (db.hasFiles) {
         db.files
           .find(_.getName.endsWith(".obj"))
           .foreach { file =>
             mesh      = ObjParser.parse(Source.fromFile(file))
             meshStats = s"Vertices: ${mesh.vBuffer.size} | Faces: ${mesh.fBuffer.size} | ${file.getName}"
           }
+      }
       e.setDropCompleted(db.hasFiles)
       e.consume()
 
@@ -167,20 +170,19 @@ object App extends JFXApp3:
     val ambient  = 0.15f
 
     def draw(xBuf: Array[Double], yBuf: Array[Double], fn: Vector3): Unit =
-      if SettingsController.ligthing then
+      if (SettingsController.ligthing) {
         val diffuse    = Math.max(0f, fn.dot(lightDir))
         val brightness = ambient + (1f - ambient) * diffuse
         val c          = brightness.toDouble
         gc.fill = Color.color(c, c, c)
-      else gc.fill = Color.web("#8f9092")
-      if SettingsController.wireframe then
+      } else gc.fill = Color.web("#8f9092")
+      if (SettingsController.wireframe) {
         gc.strokePolygon(xBuf, yBuf, 3)
-      else
-        gc.fillPolygon(xBuf, yBuf, 3)
+      } else gc.fillPolygon(xBuf, yBuf, 3)
 
     // main loop
     val timer = AnimationTimer { now =>
-      if (now - lastUpdate >= frameInterval) then
+      if (now - lastUpdate >= frameInterval) {
         val w = canvas.width.value.toFloat
         val h = canvas.height.value.toFloat
 
@@ -202,6 +204,7 @@ object App extends JFXApp3:
         gc.fillText(meshStats, 20, 50)
 
         lastUpdate = now
+      }
     }
     timer.start()
 
