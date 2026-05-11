@@ -86,8 +86,8 @@ object Renderer {
     // projection
     given IArray[Int] = fBuffer.data
 
-    // we flat pack per visible face: x0,x1,x2, y0,y1,y2, z0,z1,z2, nx,ny,nz
-    val stride    = 12
+    // we flat pack per visible face: x0,x1,x2, y0,y1,y2, nx,ny,nz, za
+    val stride    = 10
     val count     = new AtomicInteger(0)
 
     (0 until fBuffer.size).toArray.par.foreach { f => // same thing here
@@ -107,6 +107,8 @@ object Renderer {
       val fny = if len > 0f then ny / len else 1f
       val fnz = if len > 0f then nz / len else 0f
 
+      val za = (spZ(i1) + spZ(i2) + spZ(i3)) / 3.0
+
       // backface culling
       val visible = !settings.backface ||
         (spX(i2) - spX(i1)) * (spY(i3) - spY(i1)) -
@@ -116,8 +118,8 @@ object Renderer {
         val slot = count.getAndIncrement() * stride // 
         resultBuf(slot + 0) = spX(i1); resultBuf(slot + 1) = spX(i2); resultBuf(slot + 2) = spX(i3)
         resultBuf(slot + 3) = spY(i1); resultBuf(slot + 4) = spY(i2); resultBuf(slot + 5) = spY(i3)
-        resultBuf(slot + 6) = spZ(i1); resultBuf(slot + 7) = spZ(i2); resultBuf(slot + 8) = spZ(i3)
-        resultBuf(slot + 9) = fnx;     resultBuf(slot + 10) = fny;    resultBuf(slot + 11) = fnz
+        resultBuf(slot + 6) = fnx;     resultBuf(slot + 7) = fny;    resultBuf(slot + 8) = fnz
+        resultBuf(slot + 9) = za
       }
     }
 
@@ -131,8 +133,8 @@ object Renderer {
     // we use java's sort since scala doesnt have a "in-place" implementation of sort that gives the option to choose a range (.sortInPlaceWith doesnt)
     // this is also why our indices array's type is java.lang.Integer
     java.util.Arrays.sort(indices, 0, faceCount, (a: java.lang.Integer, b: java.lang.Integer) =>
-      val zA = (resultBuf(a * stride + 6) + resultBuf(a * stride + 7) + resultBuf(a * stride + 8)) / 3.0
-      val zB = (resultBuf(b * stride + 6) + resultBuf(b * stride + 7) + resultBuf(b * stride + 8)) / 3.0
+      val zA = resultBuf(a * stride + 9)
+      val zB = resultBuf(b * stride + 9)
       java.lang.Double.compare(zB, zA)
     )
 
@@ -142,7 +144,7 @@ object Renderer {
       val base = indices(i) * stride
       xBuf(0) = resultBuf(base);     xBuf(1) = resultBuf(base + 1); xBuf(2) = resultBuf(base + 2)
       yBuf(0) = resultBuf(base + 3); yBuf(1) = resultBuf(base + 4); yBuf(2) = resultBuf(base + 5)
-      val fn = Vector3(resultBuf(base + 9).toFloat, resultBuf(base + 10).toFloat, resultBuf(base + 11).toFloat)
+      val fn = Vector3(resultBuf(base + 6).toFloat, resultBuf(base + 7).toFloat, resultBuf(base + 8).toFloat)
       draw(xBuf, yBuf, fn)
       i += 1
 }

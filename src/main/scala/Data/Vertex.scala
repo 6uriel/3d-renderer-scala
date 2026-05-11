@@ -14,7 +14,7 @@ case class Layout(attributes: List[Attribute]) {
       entry
     }.toMap
 
-  def offsetOf(name: String): Int = offsets.getOrElse(name, 0)
+  def offsetOf(name: String): Int = offsets.getOrElse(name, -1)
 }
 
 case class Buffer[T](layout: Layout, data: IArray[T]) {
