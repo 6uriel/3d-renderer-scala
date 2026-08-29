@@ -60,14 +60,16 @@ object Renderer {
     val mvpMatrix = projMatrix * viewMatrix * modelMatrix
 
     // translation
-    given IArray[Float] = vBuffer.data
-
     (0 until vBuffer.size).toArray.par.foreach {i => // parallelism
+
+      given IArray[Float] = vBuffer.data
+      given Int = posOffset
+
       val vertex: Vertex = Vertex(i * vBuffer.layout.stride)
 
-      val vx: Float = vertex.vx(posOffset)
-      val vy: Float = vertex.vy(posOffset)
-      val vz: Float = vertex.vz(posOffset)
+      val vx: Float = vertex.vx
+      val vy: Float = vertex.vy
+      val vz: Float = vertex.vz
 
       val pos = mvpMatrix.project(vx, vy, vz)
 
@@ -84,17 +86,19 @@ object Renderer {
     }
 
     // projection
-    given IArray[Int] = fBuffer.data
-
     // we flat pack per visible face: x0,x1,x2, y0,y1,y2, nx,ny,nz, za
     val stride    = 10
     val count     = new AtomicInteger(0)
 
     (0 until fBuffer.size).toArray.par.foreach { f => // same thing here
+
+      given IArray[Int] = fBuffer.data
+      given Int = vertexOffset
+
       val face = Face(f * fBuffer.layout.stride)
-      val i1 = face.v1(vertexOffset)
-      val i2 = face.v2(vertexOffset)
-      val i3 = face.v3(vertexOffset)
+      val i1 = face.v1
+      val i2 = face.v2
+      val i3 = face.v3
 
       // calculate the face (average) normal
       val ax = wpX(i2) - wpX(i1); val ay = wpY(i2) - wpY(i1); val az = wpZ(i2) - wpZ(i1)

@@ -7,7 +7,7 @@ object Face {
 }
 
 extension (f: Face) {
-  inline def v1(using indices: IArray[Face])(vertexOffset: Int): Int = indices(f + vertexOffset + 0)
-  inline def v2(using indices: IArray[Face])(vertexOffset: Int): Int = indices(f + vertexOffset + 1)
-  inline def v3(using indices: IArray[Face])(vertexOffset: Int): Int = indices(f + vertexOffset + 2)
+  inline def v1(using indices: IArray[Face])(using vertexOffset: Int): Int = indices(f + vertexOffset + 0)
+  inline def v2(using indices: IArray[Face])(using vertexOffset: Int): Int = indices(f + vertexOffset + 1)
+  inline def v3(using indices: IArray[Face])(using vertexOffset: Int): Int = indices(f + vertexOffset + 2)
 }

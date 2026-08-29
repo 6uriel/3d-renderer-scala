@@ -28,7 +28,7 @@ object Vertex {
 }
 
 extension (v: Vertex) {
-  inline def vx(using data: IArray[Float])(posOffset: Int): Float = data(v + posOffset + 0)
-  inline def vy(using data: IArray[Float])(posOffset: Int): Float = data(v + posOffset + 1)
-  inline def vz(using data: IArray[Float])(posOffset: Int): Float = data(v + posOffset + 2)
+  inline def vx(using data: IArray[Float])(using posOffset: Int): Float = data(v + posOffset + 0)
+  inline def vy(using data: IArray[Float])(using posOffset: Int): Float = data(v + posOffset + 1)
+  inline def vz(using data: IArray[Float])(using posOffset: Int): Float = data(v + posOffset + 2)
 }
